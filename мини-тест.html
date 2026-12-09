@@ -23,10 +23,9 @@
   .chip.done { background: #2f6b4f; }
   .vacancies { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 0.8rem 0 1rem; }
   body.host .vacancies { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-  body.host .vac img { height: 8.5rem; }
   .vac { display: block; width: 100%; padding: 0; overflow: hidden; text-align: left; border-radius: 16px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
   .vac img { width: 100%; height: 9.5rem; object-fit: cover; object-position: center; display: block; background: #f3efe8; }
-  body.host .vac img { height: 12rem; }
+  body.host .vac img { height: 8.5rem; }
   .vac-body { padding: 0.75rem 0.9rem 0.95rem; }
   .vac-salary { display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
   .vac-note { display: block; color: var(--muted); font-size: 0.85rem; }
@@ -324,7 +323,7 @@ function renderHostGate() {
     "<h1>Экран ведущего</h1>" +
     "<p>Код показан в окне, где запущен сервер. Участникам его не сообщают.</p>" +
     (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
-    '<p><input id="hostkey" maxlength="8" inputmode="numeric" placeholder="Код ведущего" autocomplete="off"></p>' +
+    '<p><input id="hostkey" class="code-input" type="password" maxlength="8" inputmode="numeric" placeholder="Код ведущего" autocomplete="off" spellcheck="false"></p>' +
     '<button class="primary" id="hostenter" type="button">Открыть</button>'
   );
   const input = document.getElementById("hostkey");
