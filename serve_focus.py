@@ -16,6 +16,7 @@ import json
 import os
 import random
 import subprocess
+import sys
 import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -757,6 +758,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     global HOST_KEY
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, OSError):
+        pass
     DATA.mkdir(parents=True, exist_ok=True)
     if not HOST_KEY:
         HOST_KEY = f"{random.randint(1000, 9999)}"
