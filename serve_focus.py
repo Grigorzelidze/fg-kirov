@@ -23,6 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from qrcodegen import QrCode
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "ответы"
 ROOM_PATH = DATA / "room.json"
@@ -643,6 +645,33 @@ def join_url() -> str:
     return f"http://{host}:{PORT}"
 
 
+def qr_svg(text: str) -> bytes:
+    qr = QrCode.encode_text(text, QrCode.Ecc.MEDIUM)
+    border = 4
+    side = qr.get_size()
+    size = side + border * 2
+    rows: list[str] = []
+    for y in range(side):
+        x = 0
+        while x < side:
+            if not qr.get_module(x, y):
+                x += 1
+                continue
+            start = x
+            x += 1
+            while x < side and qr.get_module(x, y):
+                x += 1
+            rows.append(
+                f'<rect x="{start + border}" y="{y + border}" width="{x - start}" height="1"/>'
+            )
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
+        f'<rect width="{size}" height="{size}" fill="#fff"/>'
+        f'<g fill="#000">{"".join(rows)}</g></svg>'
+    )
+    return svg.encode("utf-8")
+
+
 def host_ok(value: object) -> bool:
     if not isinstance(value, str) or not HOST_KEY:
         return False
@@ -721,6 +750,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(401, {"error": "host"})
                     return
             self._json(200, payload)
+            return
+        if path == "/qr.svg":
+            raw = qr_svg(join_url())
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
             return
         if path == "/api/answers.csv":
             query = parse_qs(urlparse(self.path).query)

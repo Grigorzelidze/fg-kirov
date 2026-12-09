@@ -61,6 +61,10 @@
   .bar-sub { display: block; margin-top: 0.15rem; font-size: 0.82rem; color: var(--muted); }
   body.host .bar-sub { color: #c9c1de; }
   .match-n { font-size: clamp(4rem, 16vw, 6rem); font-weight: 800; line-height: 0.95; margin: 0.2rem 0; }
+  body.host .join-float { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 3; width: 12.5rem; padding: 0.7rem 0.7rem 0.6rem; background: #241c42; border-radius: 16px; text-align: center; }
+  body.host .join-float img { width: 11rem; height: 11rem; display: block; background: #fff; border-radius: 10px; }
+  body.host .join-float p { margin: 0.4rem 0 0; font-size: 0.82rem; line-height: 1.25; word-break: break-all; }
+  body.host main { padding-right: 15.5rem; }
 </style>
 </head>
 <body>
@@ -68,6 +72,12 @@
 <script>
 const isHost = location.pathname === "/host";
 document.body.classList.toggle("host", isHost);
+if (isHost) {
+  const box = document.createElement("aside");
+  box.className = "join-float";
+  box.innerHTML = '<img alt="Ссылка для участников" src="/qr.svg"><p class="muted">Камера телефона</p><p id="joinurl"></p>';
+  document.body.appendChild(box);
+}
 const TOKEN_KEY = "fg-player-token";
 const HOST_KEY_STORE = "fg-host-key";
 let token = localStorage.getItem(TOKEN_KEY) || "";
@@ -337,6 +347,8 @@ function renderHostGate() {
 }
 
 function renderHost(state) {
+  const link = document.getElementById("joinurl");
+  if (link && state.joinUrl) link.textContent = state.joinUrl;
   if (state.phase === "lobby") return renderLobby(state);
   if (state.phase === "answer" || state.phase === "reveal") return renderBoard(state);
   return renderDone(state);
