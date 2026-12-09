@@ -3,9 +3,9 @@
 
 Запуск из этой папки:
     python3 serve_focus.py
-Ведущий открывает /host и вводит код из этого окна. Участники открывают адрес
-на экране и вводят имя. Для телефона вне локальной сети адрес берётся из
-ответы/public-url.txt или из переменной PUBLIC_URL.
+Общий экран — /host. Подсказки ведущего — /lead, тот же код. Участники
+открывают адрес на экране и вводят имя. Для телефона вне локальной сети адрес
+берётся из ответы/public-url.txt или из переменной PUBLIC_URL.
 """
 
 from __future__ import annotations
@@ -382,7 +382,6 @@ def question_public(step: int) -> dict:
         "label": spec.get("label", ""),
         "title": spec["title"],
         "hint": spec.get("hint", ""),
-        "hostNote": spec.get("hostNote", ""),
         "mode": spec["mode"],
         "options": spec.get("options", []),
         "cards": spec.get("cards", []),
@@ -491,6 +490,39 @@ def find_player(token: str) -> dict | None:
     return None
 
 
+def stage_script() -> list[dict]:
+    stages = [{
+        "label": "Старт",
+        "title": "Круг знакомства",
+        "note": "Попросите участников отсканировать QR и ввести имя. Пока ждёте, проведите круг: как к Вам обращаться, чем Вы заняты и был ли у Вас опыт поиска. Если опыта нет, спросите об ожиданиях. Когда все вошли, на главном экране нажмите «Начать».",
+    }]
+    for spec in STEPS:
+        note = spec.get("hostNote", "")
+        if spec["mode"] == "multi":
+            note += " Сумма долей на диаграмме может быть больше 100%."
+        if spec["mode"] == "rank":
+            note += " В подписи полосы: сколько поставили пункт первым, сколько вообще отметили и какой у них средний номер."
+        stages.append({
+            "label": "Вопрос " + str(spec.get("label", "")),
+            "title": spec["title"],
+            "note": note,
+        })
+    stages.append({
+        "label": "Итог",
+        "title": "Закройте обсуждение",
+        "note": "Подведите итог по диаграммам. Напомните, что цифры относятся только к этой группе. Скачайте таблицу ответов, пока страница открыта.",
+    })
+    return stages
+
+
+def live_stage() -> int:
+    if ROOM["phase"] == "lobby":
+        return 0
+    if ROOM["phase"] == "done":
+        return len(STEPS) + 1
+    return ROOM["step"] + 1
+
+
 def host_state() -> dict:
     phase = ROOM["phase"]
     step = ROOM["step"]
@@ -510,6 +542,8 @@ def host_state() -> dict:
         "step": step,
         "stepCount": len(STEPS),
         "joinUrl": join_url(),
+        "liveStage": live_stage(),
+        "script": stage_script(),
         "players": players,
         "question": question_public(step) if phase in ("answer", "reveal") else None,
     }
@@ -689,7 +723,7 @@ def host_ok(value: object) -> bool:
 
 
 def public_file(url_path: str) -> Path | None:
-    if url_path in ("/", "/index.html", "/host", "/play"):
+    if url_path in ("/", "/index.html", "/host", "/play", "/lead"):
         return ROOT / "мини-тест.html"
     prefix = "/vacancies/"
     if not url_path.startswith(prefix):
@@ -756,6 +790,8 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 elif host_ok(key):
                     payload = host_state()
+                    if (query.get("cue") or ["0"])[0] != "1":
+                        payload.pop("script", None)
                 else:
                     self._json(401, {"error": "host"})
                     return
@@ -833,7 +869,8 @@ def main() -> None:
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print("Фокус-группа")
     print(f"Код ведущего: {HOST_KEY}")
-    print(f"Экран ведущего: http://127.0.0.1:{PORT}/host")
+    print(f"Экран для зала: http://127.0.0.1:{PORT}/host")
+    print(f"Подсказки ведущего: {join_url()}/lead")
     print(f"Телефоны: {join_url()}")
     print(f"Ответы: {CSV_PATH}")
     print("Остановка: Ctrl+C")
