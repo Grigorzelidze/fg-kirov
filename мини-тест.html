@@ -38,7 +38,7 @@
   .opt, .primary, .ghost { cursor: pointer; border-radius: 12px; }
   .opt { display: flex; align-items: center; gap: 0.7rem; text-align: left; width: 100%; margin: 0 0 0.45rem; padding: 0.9rem 1rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
   .opt[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .rank { flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #fff; color: var(--accent); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .opt .rank { flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #fff; color: var(--accent); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
   input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem; background: #fff; color: var(--ink); }
   input.code-input { font-size: 2rem; letter-spacing: 0.3em; text-align: center; }
   .primary { background: #f2c14e; color: #241b08; border: 0; padding: 0.9rem 1.2rem; font-weight: 700; }
@@ -51,7 +51,7 @@
   .err { color: #ffb4a8; }
   body:not(.host) .err { color: #8a2a1a; }
   .bar-row { display: grid; grid-template-columns: minmax(9rem, 1.3fr) minmax(6rem, 2fr) auto; gap: 0.55rem; align-items: center; margin: 0 0 0.45rem; }
-  .bar-row.rank { grid-template-columns: minmax(12rem, 1.5fr) minmax(8rem, 2fr); }
+  .bar-row.is-rank { grid-template-columns: minmax(14rem, 1.4fr) minmax(8rem, 2fr); align-items: center; margin-bottom: 0.75rem; }
   .bar-name { font-size: 0.95rem; line-height: 1.25; }
   .bar-track { height: 1.15rem; background: #2a2448; border-radius: 999px; overflow: hidden; }
   body:not(.host) .bar-track { background: #e7e1d6; }
@@ -405,7 +405,7 @@ function renderChart(chart, answered, mode) {
     const name = ranked
       ? escapeHtml(item.label) + '<span class="bar-sub">' + escapeHtml(rankCaption(item)) + "</span>"
       : escapeHtml(item.label);
-    return '<div class="bar-row' + (ranked ? " rank" : "") + '"><div class="bar-name">' + name + "</div>" +
+    return '<div class="bar-row' + (ranked ? " is-rank" : "") + '"><div class="bar-name">' + name + "</div>" +
       '<div class="bar-track"><div class="bar-fill" style="width:' + width + '%"></div></div>' +
       (ranked ? "" : '<div class="bar-n">' + detail + "</div>") + "</div>";
   }).join("");
