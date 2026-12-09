@@ -722,6 +722,21 @@ class Handler(BaseHTTPRequestHandler):
                     return
             self._json(200, payload)
             return
+        if path == "/api/answers.csv":
+            query = parse_qs(urlparse(self.path).query)
+            key = unquote((query.get("host") or [""])[0])
+            if not host_ok(key):
+                self._json(401, {"error": "host"})
+                return
+            with LOCK:
+                raw = CSV_PATH.read_bytes() if CSV_PATH.exists() else b""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="answers.csv"')
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         file_path = public_file(path)
         if file_path is None:
             self.send_error(404)
