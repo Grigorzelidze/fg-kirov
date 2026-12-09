@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фокус-группа</title>
+<style>
+  :root { --ink: #1c1c1c; --muted: #5c584f; --line: #d7d1c6; --paper: #f6f3ee; --card: #fff; --accent: #1f3a5f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.45 "Iowan Old Style", Palatino, "Times New Roman", serif; }
+  body.host { background: #1a1630; color: #f6f1e8; font-family: "Avenir Next", "Segoe UI", sans-serif; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  body.host main { max-width: 64rem; padding: 2rem 1.5rem 4rem; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 0.6rem; }
+  h2 { font-size: 1.25rem; line-height: 1.3; margin: 1.2rem 0 0.6rem; }
+  p { margin: 0 0 0.8rem; }
+  .muted { color: var(--muted); }
+  body.host .muted { color: #c9c1de; }
+  .code { font-size: clamp(4rem, 12vw, 7rem); letter-spacing: 0.18em; font-weight: 800; margin: 0.2rem 0 0.4rem; }
+  .url { font-size: 1.6rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.2rem 0; }
+  .chip { background: #2a2448; border-radius: 999px; padding: 0.55rem 0.9rem; }
+  .chip.done { background: #2f6b4f; }
+  .vacancies { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 0.8rem 0 1rem; }
+  body.host .vacancies { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+  .vac { display: block; width: 100%; padding: 0; overflow: hidden; text-align: left; border-radius: 16px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+  .vac img { width: 100%; height: 9.5rem; object-fit: cover; object-position: center; display: block; background: #f3efe8; }
+  body.host .vac img { height: 12rem; }
+  .vac-body { padding: 0.75rem 0.9rem 0.95rem; }
+  .vac-salary { display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+  .vac-note { display: block; color: var(--muted); font-size: 0.85rem; }
+  .vac-title { display: block; font-weight: 700; margin-top: 0.35rem; }
+  .vac-meta { display: block; color: var(--muted); font-size: 0.92rem; margin-top: 0.2rem; }
+  .vac[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 58, 95, 0.28); }
+  body.host .vac { border-color: transparent; }
+  body.host .vac-note, body.host .vac-meta { color: #5c584f; }
+  .opt, button, input { font: inherit; }
+  .opt, .primary, .ghost { cursor: pointer; border-radius: 12px; }
+  .opt { display: flex; align-items: center; gap: 0.7rem; text-align: left; width: 100%; margin: 0 0 0.45rem; padding: 0.9rem 1rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .opt[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rank { flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #fff; color: var(--accent); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem; background: #fff; color: var(--ink); }
+  input.code-input { font-size: 2rem; letter-spacing: 0.3em; text-align: center; }
+  .primary { background: #f2c14e; color: #241b08; border: 0; padding: 0.9rem 1.2rem; font-weight: 700; }
+  body:not(.host) .primary { background: var(--accent); color: #fff; }
+  .ghost { background: transparent; color: inherit; border: 1px solid currentColor; padding: 0.8rem 1rem; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.8rem; }
+  .card, .quote { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 0.8rem 1rem; margin: 0 0 0.6rem; }
+  body:not(.host) .card, body:not(.host) .quote { background: #fff; border: 1px solid var(--line); }
+  .err { color: #ffb4a8; }
+  body:not(.host) .err { color: #8a2a1a; }
+  .bar-row { display: grid; grid-template-columns: minmax(9rem, 1.3fr) minmax(6rem, 2fr) auto; gap: 0.55rem; align-items: center; margin: 0 0 0.45rem; }
+  .bar-row.rank { grid-template-columns: minmax(12rem, 1.5fr) minmax(8rem, 2fr); }
+  .bar-name { font-size: 0.95rem; line-height: 1.25; }
+  .bar-track { height: 1.15rem; background: #2a2448; border-radius: 999px; overflow: hidden; }
+  body:not(.host) .bar-track { background: #e7e1d6; }
+  .bar-fill { height: 100%; background: #f2c14e; border-radius: 999px; }
+  body:not(.host) .bar-fill { background: var(--accent); }
+  .bar-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-sub { display: block; margin-top: 0.15rem; font-size: 0.82rem; color: var(--muted); }
+  body.host .bar-sub { color: #c9c1de; }
+  .match-n { font-size: clamp(4rem, 16vw, 6rem); font-weight: 800; line-height: 0.95; margin: 0.2rem 0; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const isHost = location.pathname === "/host";
+document.body.classList.toggle("host", isHost);
+const TOKEN_KEY = "fg-player-token";
+const HOST_KEY_STORE = "fg-host-key";
+let token = localStorage.getItem(TOKEN_KEY) || "";
+let hostKey = sessionStorage.getItem(HOST_KEY_STORE) || "";
+let gateShown = false;
+let serverSig = "";
+let draft = blankDraft();
+let held = "";
+let error = "";
+let timer = 0;
+
+function blankDraft() {
+  return { single: "", many: [], text: "" };
+}
+
+function escapeHtml(text) {
+  return String(text == null ? "" : text).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+}
+
+function el(html) {
+  document.getElementById("app").innerHTML = html;
+}
+
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let payload = {};
+  try { payload = await response.json(); } catch (err) { payload = {}; }
+  if (!response.ok) throw new Error(payload.error || "bad");
+  return payload;
+}
+
+function startPolling() {
+  clearInterval(timer);
+  timer = setInterval(tick, 1000);
+  tick();
+}
+
+function stateQuery() {
+  if (isHost) return "?host=" + encodeURIComponent(hostKey);
+  if (token) return "?token=" + encodeURIComponent(token);
+  return "";
+}
+
+async function tick() {
+  if (isHost && !hostKey) {
+    if (!gateShown) renderHostGate();
+    return;
+  }
+  try {
+    const state = await api("/api/state" + stateQuery());
+    const sig = JSON.stringify(state);
+    if (sig === serverSig) return;
+    const mark = (state.phase || "") + "|" + (state.step || 0);
+    if (!isHost && state.phase === "answer" && !state.answered && mark === held) {
+      serverSig = sig;
+      return;
+    }
+    serverSig = sig;
+    if (mark !== held) {
+      held = mark;
+      draft = blankDraft();
+    }
+    error = "";
+    render(state);
+  } catch (err) {
+    if (isHost && String(err.message) === "host") {
+      hostKey = "";
+      sessionStorage.removeItem(HOST_KEY_STORE);
+      serverSig = "";
+      error = "Код не подошёл.";
+      renderHostGate();
+      return;
+    }
+    if (!isHost && token && String(err.message) === "token") {
+      token = "";
+      localStorage.removeItem(TOKEN_KEY);
+      serverSig = "";
+      renderJoin();
+      return;
+    }
+    if (!serverSig) {
+      el('<p class="err">Сервер не отвечает. Страницу нужно открыть по адресу serve_focus.py, не как файл.</p>');
+    }
+  }
+}
+
+function render(state) {
+  if (isHost) return renderHost(state);
+  if (!token) return renderJoin();
+  if (state.phase === "lobby") {
+    el("<h1>" + escapeHtml(state.name) + ", вы в комнате</h1><p class=\"wait\">Смотрите на экран. Ведущий скоро начнёт.</p><p class=\"muted\">В комнате: " + state.playerCount + "</p>");
+    return;
+  }
+  if (state.phase === "done") {
+    el("<h1>Готово</h1><p>Все вопросы позади. Смотрите на экран.</p>");
+    return;
+  }
+  if (state.phase === "reveal" || state.answered) {
+    renderMatch(state);
+    return;
+  }
+  renderQuestion(state.question);
+}
+
+function renderJoin() {
+  el(
+    "<h1>Вход в комнату</h1>" +
+    "<p>Напишите, как к вам обращаться. Это имя увидят на экране.</p>" +
+    (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
+    '<p><input id="name" maxlength="16" placeholder="Имя на экране" autocomplete="off"></p>' +
+    '<button class="primary" id="join" type="button">Войти</button>'
+  );
+  const nameInput = document.getElementById("name");
+  nameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") document.getElementById("join").click();
+  });
+  document.getElementById("join").addEventListener("click", async () => {
+    error = "";
+    try {
+      const result = await api("/api/join", { name: nameInput.value });
+      token = result.token;
+      localStorage.setItem(TOKEN_KEY, token);
+      serverSig = "";
+      startPolling();
+    } catch (err) {
+      error = "Введите имя.";
+      renderJoin();
+    }
+  });
+}
+
+function renderChoices(question) {
+  if (question.cards && question.cards.length) return renderVacancyCards(question.cards, true);
+  const many = question.mode === "multi" || question.mode === "rank";
+  const selected = many ? draft.many : [draft.single];
+  return (question.options || []).map((text) => {
+    const on = selected.includes(text);
+    const place = question.mode === "rank" ? selected.indexOf(text) : -1;
+    const badge = place >= 0 ? '<span class="rank">' + (place + 1) + "</span>" : "";
+    return '<button type="button" class="opt" data-card="' + escapeHtml(text) + '" aria-pressed="' + on + '">' + badge + "<span>" + escapeHtml(text) + "</span></button>";
+  }).join("");
+}
+
+function renderVacancyCards(cards, interactive) {
+  return '<div class="vacancies">' + cards.map((card) => {
+    const on = interactive && draft.single === card.value;
+    const tag = interactive ? "button" : "div";
+    const pressed = interactive ? ' aria-pressed="' + on + '"' : "";
+    const cardAttr = interactive ? ' data-card="' + escapeHtml(card.value) + '"' : "";
+    return "<" + tag + ' class="vac"' + (interactive ? ' type="button"' : "") + cardAttr + pressed + ">" +
+      '<img src="' + escapeHtml(card.image) + '" alt="' + escapeHtml(card.title) + '">' +
+      '<span class="vac-body"><span class="vac-salary">' + escapeHtml(card.salary) + "</span>" +
+      '<span class="vac-note">' + escapeHtml(card.payNote) + "</span>" +
+      '<span class="vac-title">' + escapeHtml(card.title) + "</span>" +
+      '<span class="vac-meta">' + escapeHtml(card.employer) + ". " + escapeHtml(card.facts) + "</span></span></" + tag + ">";
+  }).join("") + "</div>";
+}
+
+function renderQuestion(question) {
+  const many = question.mode === "multi";
+  const ranked = question.mode === "rank";
+  const choices = renderChoices(question);
+  const ready = isReady(question);
+  const picked = many
+    ? '<p class="muted">Выбрано ' + draft.many.length + " из " + question.maxSelect + "</p>"
+    : ranked
+      ? '<p class="muted">' + (draft.many.length ? "Порядок: " + draft.many.map((item, index) => (index + 1) + ". " + escapeHtml(item)).join(" · ") : "Пока пусто. Можно отметить сколько угодно, в том числе все.") + "</p>"
+      : "";
+  const source = question.source ? '<p class="muted">' + escapeHtml(question.source) + "</p>" : "";
+  el(
+    "<h1>" + escapeHtml(question.title) + "</h1>" +
+    (question.hint ? '<p class="muted">' + escapeHtml(question.hint) + "</p>" : "") +
+    source +
+    (choices ? (question.cards && question.cards.length ? choices : '<div class="options">' + choices + "</div>") : "") +
+    picked +
+    '<button class="primary" id="send" type="button"' + (ready ? "" : " disabled") + ">Отправить</button>"
+  );
+  document.querySelectorAll("[data-card]").forEach((node) => {
+    node.addEventListener("click", () => {
+      const textValue = node.getAttribute("data-card");
+      if (question.mode === "single") draft.single = textValue;
+      else if (question.mode === "rank") toggleRank(textValue, question.exclusive);
+      else toggleMany(textValue, question.exclusive, question.maxSelect);
+      renderQuestion(question);
+    });
+  });
+  document.getElementById("send").addEventListener("click", async () => {
+    if (!isReady(question)) return;
+    const body = { token };
+    if (question.mode === "single") body.value = draft.single;
+    if (question.mode === "multi" || question.mode === "rank") body.value = draft.many.slice();
+    try {
+      await api("/api/answer", body);
+      serverSig = "";
+      tick();
+    } catch (err) {
+      error = "Не удалось отправить. Подождите вопрос на экране и нажмите ещё раз.";
+    }
+  });
+}
+
+function toggleRank(text, exclusive) {
+  if (exclusive && text === exclusive) {
+    draft.many = draft.many.length === 1 && draft.many[0] === exclusive ? [] : [exclusive];
+    return;
+  }
+  if (draft.many.includes(text)) {
+    draft.many = draft.many.filter((item) => item !== text);
+    return;
+  }
+  draft.many = draft.many.filter((item) => item !== exclusive).concat(text);
+}
+
+function toggleMany(text, exclusive, maxSelect) {
+  const max = maxSelect || 4;
+  if (exclusive && text === exclusive) {
+    draft.many = draft.many.length === 1 && draft.many[0] === exclusive ? [] : [exclusive];
+    return;
+  }
+  if (draft.many.includes(text)) {
+    draft.many = draft.many.filter((item) => item !== text);
+    return;
+  }
+  const without = draft.many.filter((item) => item !== exclusive);
+  if (without.length >= max) return;
+  draft.many = without.concat(text);
+}
+
+function isReady(question) {
+  if (question.mode === "single" && !draft.single) return false;
+  if (question.mode === "multi" && (draft.many.length === 0 || draft.many.length > question.maxSelect)) return false;
+  if (question.mode === "rank" && draft.many.length === 0) return false;
+  return true;
+}
+
+function renderHostGate() {
+  gateShown = true;
+  el(
+    "<h1>Экран ведущего</h1>" +
+    "<p>Код показан в окне, где запущен сервер. Участникам его не сообщают.</p>" +
+    (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
+    '<p><input id="hostkey" maxlength="8" inputmode="numeric" placeholder="Код ведущего" autocomplete="off"></p>' +
+    '<button class="primary" id="hostenter" type="button">Открыть</button>'
+  );
+  const input = document.getElementById("hostkey");
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") document.getElementById("hostenter").click();
+  });
+  document.getElementById("hostenter").addEventListener("click", () => {
+    hostKey = input.value.trim();
+    if (!hostKey) {
+      error = "Введите код.";
+      gateShown = false;
+      renderHostGate();
+      return;
+    }
+    sessionStorage.setItem(HOST_KEY_STORE, hostKey);
+    error = "";
+    gateShown = false;
+    serverSig = "";
+    tick();
+  });
+}
+
+function renderHost(state) {
+  if (state.phase === "lobby") return renderLobby(state);
+  if (state.phase === "answer" || state.phase === "reveal") return renderBoard(state);
+  return renderDone(state);
+}
+
+function chips(players) {
+  if (!players.length) return '<p class="muted">Пока никто не вошёл.</p>';
+  return '<div class="chips">' + players.map((player) =>
+    '<span class="chip' + (player.answered ? " done" : "") + '">' + escapeHtml(player.name) + (player.answered ? " ✓" : "") + "</span>"
+  ).join("") + "</div>";
+}
+
+function renderLobby(state) {
+  const count = state.players.length;
+  el(
+    "<p class=\"muted\">Телефоны открывают адрес и вводят только имя</p><p class=\"url\">" + escapeHtml(state.joinUrl) + "</p>" +
+    "<p class=\"muted\">До старта круг знакомства устно: как обращаться, чем заняты, был ли опыт поиска. Если опыта нет, говорят об ожиданиях. Имя на телефоне уже есть.</p>" +
+    chips(state.players) +
+    '<button class="primary" id="start" type="button"' + (count ? "" : " disabled") + ">Начать</button>"
+  );
+  const button = document.getElementById("start");
+  if (button) button.addEventListener("click", () => host("start"));
+}
+
+function renderBoard(state) {
+  const answered = state.players.filter((player) => player.answered).length;
+  const total = state.players.length;
+  const label = state.question.label || String(state.step + 1);
+  const last = state.step + 1 >= state.stepCount;
+  const body = "<p class=\"muted\">Вопрос " + escapeHtml(label) + "</p>" +
+    "<h1>" + escapeHtml(state.question.title) + "</h1>" +
+    (state.question.hostNote ? "<p class=\"muted\">" + escapeHtml(state.question.hostNote) + "</p>" : "") +
+    (state.question.cards && state.question.cards.length ? renderVacancyCards(state.question.cards, false) : "") +
+    (state.question.source ? "<p class=\"muted\">" + escapeHtml(state.question.source) + "</p>" : "") +
+    "<p>Ответили " + answered + " из " + total + "</p>" +
+    chips(state.players) +
+    renderChart(state.chart, state.answeredCount, state.question && state.question.mode) +
+    '<div class="row"><button class="primary" id="next" type="button"' + (answered ? "" : " disabled") + ">" +
+    (last ? "Итог" : "Следующий вопрос") + "</button></div>";
+  el(body);
+  document.getElementById("next").addEventListener("click", () => host("next"));
+}
+
+function renderChart(chart, answered, mode) {
+  if (!chart || !chart.length || !answered) {
+    return '<p class="muted">Диаграмма появится с первым ответом.</p>';
+  }
+  const ranked = mode === "rank";
+  const max = Math.max(...chart.map((item) => ranked ? (item.score || 0) : item.count), 0) || 1;
+  const rows = chart.map((item) => {
+    const amount = ranked ? (item.score || 0) : item.count;
+    const width = amount ? Math.max(4, Math.round(amount / max * 100)) : 0;
+    const detail = item.count + " · " + Math.round(item.count / answered * 100) + "%";
+    const name = ranked
+      ? escapeHtml(item.label) + '<span class="bar-sub">' + escapeHtml(rankCaption(item)) + "</span>"
+      : escapeHtml(item.label);
+    return '<div class="bar-row' + (ranked ? " rank" : "") + '"><div class="bar-name">' + name + "</div>" +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + width + '%"></div></div>' +
+      (ranked ? "" : '<div class="bar-n">' + detail + "</div>") + "</div>";
+  }).join("");
+  const note = mode === "multi"
+    ? '<p class="muted">Доля ответивших, кто отметил пункт. Сумма может быть больше 100%.</p>'
+    : ranked
+      ? '<p class="muted">Полоса учитывает весь порядок: первое место весит больше второго. Подпись: сколько поставили пункт первым, сколько вообще отметили и какой у них средний номер.</p>'
+      : "";
+  return note + '<div class="chart">' + rows + "</div>";
+}
+
+function rankCaption(item) {
+  if (!item.ranked) return "никто не отметил";
+  if (item.skip) return item.ranked + " не ранжировали";
+  const mean = String(item.mean).replace(".", ",");
+  return "1-й: " + item.count + " · отметили " + item.ranked + " · ср. " + mean;
+}
+
+function renderMatch(state) {
+  const names = state.matchNames || [];
+  const n = names.length;
+  const ranked = state.answerMode === "rank" && Array.isArray(state.myAnswer);
+  const choice = ranked
+    ? state.myAnswer.map((item, index) => (index + 1) + ". " + item).join(" · ")
+    : Array.isArray(state.myAnswer) ? state.myAnswer.join(" · ") : (state.myAnswer || "");
+  let line = ranked ? "Пока тот же порядок не выбрал никто." : "Пока так же не ответил никто.";
+  if (n === 1) line = (ranked ? "Тот же порядок у 1 человека: " : "Так же ответил 1 человек: ") + names[0] + ".";
+  if (n > 1) line = (ranked ? "Тот же порядок у " : "Так же ответили ") + peoplePhrase(n) + ": " + joinNames(names) + ".";
+  el(
+    "<p class=\"muted\">" + (ranked ? "Тот же порядок" : "Так же, как вы") + "</p>" +
+    '<p class="match-n">' + n + "</p>" +
+    "<p>" + escapeHtml(line) + "</p>" +
+    (choice ? '<p class="muted">Ваш выбор: ' + escapeHtml(choice) + "</p>" : "") +
+    '<p class="wait">Смотрите на экран.</p>'
+  );
+}
+
+function peoplePhrase(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return n + " человек";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return n + " человека";
+  return n + " человек";
+}
+
+function joinNames(names) {
+  if (names.length === 1) return names[0];
+  return names.slice(0, -1).join(", ") + " и " + names[names.length - 1];
+}
+
+function renderDone(state) {
+  const rows = state.rows || [];
+  const charts = (state.charts || []).map((item) =>
+    "<h2>Вопрос " + escapeHtml(item.label) + ". " + escapeHtml(item.title) + "</h2>" +
+    renderChart(item.chart, item.answered, item.mode)
+  ).join("");
+  el(
+    "<h1>Итог</h1><p>" + escapeHtml(hypothesis(rows)) + "</p>" +
+    "<p class=\"muted\">Таблица для разбора лежит в файле ответы/answers.csv на компьютере ведущего.</p>" +
+    charts
+  );
+}
+
+function countField(rows, key) {
+  const counts = new Map();
+  rows.forEach((row) => {
+    const value = (row.answers || {})[key];
+    const items = Array.isArray(value) ? value : value ? [value] : [];
+    items.forEach((item) => counts.set(item, (counts.get(item) || 0) + 1));
+  });
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function texts(rows, key) {
+  return rows.map((row) => {
+    const text = (row.answers || {})[key];
+    return text ? '<p class="quote"><b>' + escapeHtml(row.name) + ".</b> " + escapeHtml(text) + "</p>" : "";
+  }).join("");
+}
+
+function hypothesis(rows) {
+  if (!rows.length) return "Ответов нет.";
+  const suitable = countField(rows, "suitable");
+  const ads = countField(rows, "ad");
+  const top = suitable[0];
+  const ad = ads[0];
+  let line = top ? "Чаще всего ближе к подходящей работе называли «" + top[0] + "» (" + top[1] + " из " + rows.length + "). " : "";
+  line += ad ? "Чаще откликнулись бы на «" + ad[0] + "» (" + ad[1] + " из " + rows.length + "). " : "";
+  line += "Цифры относятся к этой группе.";
+  return line;
+}
+
+async function host(action) {
+  try {
+    await api("/api/host", { action, host: hostKey });
+    serverSigBump();
+  } catch (err) {
+    /* ход ещё нельзя сделать */
+  }
+}
+
+function serverSigBump() {
+  serverSig = "";
+  tick();
+}
+
+if (!isHost && !token) renderJoin();
+else startPolling();
+</script>
+</body>
+</html>
