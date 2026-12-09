@@ -130,18 +130,18 @@ function startPolling() {
 }
 
 function stateQuery() {
-  if (isHost || isCue) return "?host=" + encodeURIComponent(hostKey) + (isCue ? "&cue=1" : "");
+  if (isHost) return "?host=" + encodeURIComponent(hostKey);
   if (token) return "?token=" + encodeURIComponent(token);
   return "";
 }
 
 async function tick() {
-  if ((isHost || isCue) && !hostKey) {
+  if (isHost && !hostKey) {
     if (!gateShown) renderHostGate();
     return;
   }
   try {
-    const state = await api("/api/state" + stateQuery());
+    const state = await api(isCue ? "/api/cue" : "/api/state" + stateQuery());
     if (isCue) {
       cueState = state;
       const mark = (state.phase || "") + "|" + (state.step || 0);
@@ -170,7 +170,7 @@ async function tick() {
     error = "";
     render(state);
   } catch (err) {
-    if ((isHost || isCue) && String(err.message) === "host") {
+    if (isHost && String(err.message) === "host") {
       hostKey = "";
       sessionStorage.removeItem(HOST_KEY_STORE);
       serverSig = "";
@@ -383,7 +383,7 @@ function renderCue() {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (!isCue || !hostKey) return;
+  if (!isCue) return;
   const tag = event.target && event.target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA") return;
   if (event.key === "ArrowLeft") {
@@ -399,8 +399,8 @@ document.addEventListener("keydown", (event) => {
 function renderHostGate() {
   gateShown = true;
   el(
-    "<h1>" + (isCue ? "Вход ведущего" : "Экран для зала") + "</h1>" +
-    "<p>" + (isCue ? "Введите код. Этот экран откройте у себя и не показывайте его участникам." : "Введите код из лога сервиса. Участникам его не сообщайте.") + "</p>" +
+    "<h1>Экран для зала</h1>" +
+    "<p>Введите код из лога сервиса. Участникам его не сообщайте.</p>" +
     (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
     '<p><input id="hostkey" class="code-input" type="password" maxlength="8" inputmode="numeric" placeholder="Код ведущего" autocomplete="off" spellcheck="false"></p>' +
     '<button class="primary" id="hostenter" type="button">Открыть</button>'

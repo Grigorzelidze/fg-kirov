@@ -3,7 +3,7 @@
 
 Запуск из этой папки:
     python3 serve_focus.py
-Общий экран — /host. Подсказки ведущего — /lead, тот же код. Участники
+Общий экран — /host, для него нужен код. Подсказки ведущего — /lead, без кода. Участники
 открывают адрес на экране и вводят имя. Для телефона вне локальной сети адрес
 берётся из ответы/public-url.txt или из переменной PUBLIC_URL.
 """
@@ -523,6 +523,16 @@ def live_stage() -> int:
     return ROOM["step"] + 1
 
 
+def cue_state() -> dict:
+    return {
+        "role": "cue",
+        "phase": ROOM["phase"],
+        "step": ROOM["step"],
+        "liveStage": live_stage(),
+        "script": stage_script(),
+    }
+
+
 def host_state() -> dict:
     phase = ROOM["phase"]
     step = ROOM["step"]
@@ -542,8 +552,6 @@ def host_state() -> dict:
         "step": step,
         "stepCount": len(STEPS),
         "joinUrl": join_url(),
-        "liveStage": live_stage(),
-        "script": stage_script(),
         "players": players,
         "question": question_public(step) if phase in ("answer", "reveal") else None,
     }
@@ -778,6 +786,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = unquote(urlparse(self.path).path)
+        if path == "/api/cue":
+            with LOCK:
+                payload = cue_state()
+            self._json(200, payload)
+            return
         if path == "/api/state":
             query = parse_qs(urlparse(self.path).query)
             token = unquote((query.get("token") or [""])[0])
@@ -790,8 +803,6 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 elif host_ok(key):
                     payload = host_state()
-                    if (query.get("cue") or ["0"])[0] != "1":
-                        payload.pop("script", None)
                 else:
                     self._json(401, {"error": "host"})
                     return
