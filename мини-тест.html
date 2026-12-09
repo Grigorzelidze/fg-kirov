@@ -70,6 +70,9 @@
   .cue-note { font-size: 1.35rem; line-height: 1.45; }
   .cue-nav { display: flex; gap: 0.6rem; align-items: center; margin-top: 1.2rem; }
   .cue-nav .primary { min-width: 4.2rem; font-size: 1.5rem; line-height: 1; padding: 0.7rem 0.8rem; }
+  .cue-people { list-style: none; padding: 0; margin: 0.2rem 0 0; }
+  .cue-people li { margin: 0 0 0.75rem; }
+  .cue-answer { display: block; white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -148,7 +151,7 @@ async function tick() {
       const jumped = mark !== roomMark;
       roomMark = mark;
       if (jumped || cueIndex < 0) cueIndex = state.liveStage;
-      const sig = mark + "|" + cueIndex;
+      const sig = mark + "|" + cueIndex + "|" + cueAnswerSig(state);
       if (sig === serverSig) return;
       serverSig = sig;
       error = "";
@@ -343,13 +346,29 @@ function isReady(question) {
   return true;
 }
 
+function cueAnswerSig(state) {
+  return JSON.stringify((state.players || []).map((person) => [person.name, person.answers]));
+}
+
 function moveCue(delta) {
   if (!cueState || !Array.isArray(cueState.script)) return;
   const next = Math.max(0, Math.min(cueState.script.length - 1, cueIndex + delta));
   if (next === cueIndex) return;
   cueIndex = next;
-  serverSig = (cueState.phase || "") + "|" + (cueState.step || 0) + "|" + cueIndex;
+  serverSig = (cueState.phase || "") + "|" + (cueState.step || 0) + "|" + cueIndex + "|" + cueAnswerSig(cueState);
   renderCue();
+}
+
+function cuePeople() {
+  const people = (cueState && cueState.players) || [];
+  if (!people.length) return '<p class="muted">Пока никто не вошёл.</p>';
+  const rows = people.map((person) => {
+    const text = ((person.answers || [])[cueIndex]) || "";
+    const line = cueIndex === 0 ? "В комнате" : (text || "Ещё не ответил");
+    return "<li><b>" + escapeHtml(person.name) + '</b><span class="cue-answer">' + escapeHtml(line) + "</span></li>";
+  }).join("");
+  const title = cueIndex === 0 ? "Кто в комнате" : "Кто что выбрал";
+  return "<h2>" + title + "</h2><ul class=\"cue-people\">" + rows + "</ul>";
 }
 
 function renderCue() {
@@ -368,6 +387,7 @@ function renderCue() {
     '<p class="muted">Этап ' + (cueIndex + 1) + " из " + script.length + "</p>" +
     "<h1>" + escapeHtml(stage.label) + ". " + escapeHtml(stage.title) + "</h1>" +
     '<p class="cue-note">' + escapeHtml(stage.note) + "</p>" +
+    cuePeople() +
     sync +
     '<div class="cue-nav"><button class="primary" id="cueprev" type="button" aria-label="Предыдущий этап"' + (cueIndex ? "" : " disabled") + ">←</button>" +
     '<button class="primary" id="cuenext" type="button" aria-label="Следующий этап"' + (cueIndex + 1 < script.length ? "" : " disabled") + ">→</button></div>"
@@ -377,7 +397,7 @@ function renderCue() {
   const back = document.getElementById("syncback");
   if (back) back.addEventListener("click", () => {
     cueIndex = live;
-    serverSig = (cueState.phase || "") + "|" + (cueState.step || 0) + "|" + cueIndex;
+    serverSig = (cueState.phase || "") + "|" + (cueState.step || 0) + "|" + cueIndex + "|" + cueAnswerSig(cueState);
     renderCue();
   });
 }

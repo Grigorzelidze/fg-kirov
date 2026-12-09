@@ -523,6 +523,33 @@ def live_stage() -> int:
     return ROOM["step"] + 1
 
 
+def _answer_text(spec: dict, value: object) -> str:
+    if value is None or value == "" or value == []:
+        return ""
+    if isinstance(value, list):
+        if spec["mode"] == "rank":
+            return " · ".join(f"{index}. {item}" for index, item in enumerate(value, 1))
+        return ", ".join(str(item) for item in value)
+    return str(value)
+
+
+def cue_people() -> list[dict]:
+    people = []
+    for player in ROOM["players"]:
+        done = player.get("done_step", -1)
+        stored = player.get("answers", {})
+        lines = [""]
+        summary = []
+        for index, spec in enumerate(STEPS):
+            text = "" if done < index else _answer_text(spec, stored.get(spec["key"]))
+            lines.append(text)
+            if text:
+                summary.append(f"{spec.get('label', index + 1)}. {text}")
+        lines.append("\n".join(summary))
+        people.append({"name": player["name"], "answers": lines})
+    return people
+
+
 def cue_state() -> dict:
     return {
         "role": "cue",
@@ -530,6 +557,7 @@ def cue_state() -> dict:
         "step": ROOM["step"],
         "liveStage": live_stage(),
         "script": stage_script(),
+        "players": cue_people(),
     }
 
 
