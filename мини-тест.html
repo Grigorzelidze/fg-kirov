@@ -75,7 +75,7 @@ document.body.classList.toggle("host", isHost);
 if (isHost) {
   const box = document.createElement("aside");
   box.className = "join-float";
-  box.innerHTML = '<img alt="Ссылка для участников" src="/qr.svg"><p class="muted">Камера телефона</p><p id="joinurl"></p>';
+  box.innerHTML = '<img alt="QR для входа" src="/qr.svg"><p class="muted">Наведите камеру</p><p id="joinurl"></p>';
   document.body.appendChild(box);
 }
 const TOKEN_KEY = "fg-player-token";
@@ -151,7 +151,7 @@ async function tick() {
       hostKey = "";
       sessionStorage.removeItem(HOST_KEY_STORE);
       serverSig = "";
-      error = "Код не подошёл.";
+      error = "Код не подошёл. Введите его ещё раз.";
       renderHostGate();
       return;
     }
@@ -163,7 +163,7 @@ async function tick() {
       return;
     }
     if (!serverSig) {
-      el('<p class="err">Сервер не отвечает. Страницу нужно открыть по адресу serve_focus.py, не как файл.</p>');
+      el('<p class="err">Сервер не отвечает. Откройте страницу по ссылке комнаты, а не как файл.</p>');
     }
   }
 }
@@ -172,11 +172,11 @@ function render(state) {
   if (isHost) return renderHost(state);
   if (!token) return renderJoin();
   if (state.phase === "lobby") {
-    el("<h1>" + escapeHtml(state.name) + ", вы в комнате</h1><p class=\"wait\">Смотрите на экран. Ведущий скоро начнёт.</p><p class=\"muted\">В комнате: " + state.playerCount + "</p>");
+    el("<h1>" + escapeHtml(state.name) + ", Вы в комнате</h1><p class=\"wait\">Смотрите на экран. Ведущий скоро начнёт.</p><p class=\"muted\">Сейчас в комнате: " + state.playerCount + "</p>");
     return;
   }
   if (state.phase === "done") {
-    el("<h1>Готово</h1><p>Все вопросы позади. Смотрите на экран.</p>");
+    el("<h1>Готово</h1><p>Смотрите на экран.</p>");
     return;
   }
   if (state.phase === "reveal" || state.answered) {
@@ -189,9 +189,9 @@ function render(state) {
 function renderJoin() {
   el(
     "<h1>Вход в комнату</h1>" +
-    "<p>Напишите, как к вам обращаться. Это имя увидят на экране.</p>" +
+    "<p>Введите Ваше имя. Его увидят на экране.</p>" +
     (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
-    '<p><input id="name" maxlength="16" placeholder="Имя на экране" autocomplete="off"></p>' +
+    '<p><input id="name" maxlength="16" placeholder="Ваше имя" autocomplete="off"></p>' +
     '<button class="primary" id="join" type="button">Войти</button>'
   );
   const nameInput = document.getElementById("name");
@@ -207,7 +207,7 @@ function renderJoin() {
       serverSig = "";
       startPolling();
     } catch (err) {
-      error = "Введите имя.";
+      error = "Введите Ваше имя.";
       renderJoin();
     }
   });
@@ -246,9 +246,9 @@ function renderQuestion(question) {
   const choices = renderChoices(question);
   const ready = isReady(question);
   const picked = many
-    ? '<p class="muted">Выбрано ' + draft.many.length + " из " + question.maxSelect + "</p>"
+    ? '<p class="muted">Вы выбрали ' + draft.many.length + " из " + question.maxSelect + "</p>"
     : ranked
-      ? '<p class="muted">' + (draft.many.length ? "Порядок: " + draft.many.map((item, index) => (index + 1) + ". " + escapeHtml(item)).join(" · ") : "Пока пусто. Можно отметить сколько угодно, в том числе все.") + "</p>"
+      ? '<p class="muted">' + (draft.many.length ? "Ваш порядок: " + draft.many.map((item, index) => (index + 1) + ". " + escapeHtml(item)).join(" · ") : "Отметьте пункты по порядку. Можно выбрать сколько угодно, в том числе все.") + "</p>"
       : "";
   const source = question.source ? '<p class="muted">' + escapeHtml(question.source) + "</p>" : "";
   el(
@@ -321,7 +321,7 @@ function renderHostGate() {
   gateShown = true;
   el(
     "<h1>Экран ведущего</h1>" +
-    "<p>Код показан в окне, где запущен сервер. Участникам его не сообщают.</p>" +
+    "<p>Введите код из лога сервиса. Участникам его не сообщайте.</p>" +
     (error ? '<p class="err">' + escapeHtml(error) + "</p>" : "") +
     '<p><input id="hostkey" class="code-input" type="password" maxlength="8" inputmode="numeric" placeholder="Код ведущего" autocomplete="off" spellcheck="false"></p>' +
     '<button class="primary" id="hostenter" type="button">Открыть</button>'
@@ -355,7 +355,7 @@ function renderHost(state) {
 }
 
 function chips(players) {
-  if (!players.length) return '<p class="muted">Пока никто не вошёл.</p>';
+  if (!players.length) return '<p class="muted">Попросите участников отсканировать QR и ввести имя.</p>';
   return '<div class="chips">' + players.map((player) =>
     '<span class="chip' + (player.answered ? " done" : "") + '">' + escapeHtml(player.name) + (player.answered ? " ✓" : "") + "</span>"
   ).join("") + "</div>";
@@ -364,8 +364,8 @@ function chips(players) {
 function renderLobby(state) {
   const count = state.players.length;
   el(
-    "<p class=\"muted\">Телефоны открывают адрес и вводят только имя</p><p class=\"url\">" + escapeHtml(state.joinUrl) + "</p>" +
-    "<p class=\"muted\">До старта круг знакомства устно: как обращаться, чем заняты, был ли опыт поиска. Если опыта нет, говорят об ожиданиях. Имя на телефоне уже есть.</p>" +
+    "<p class=\"muted\">Отсканируйте QR и введите Ваше имя</p><p class=\"url\">" + escapeHtml(state.joinUrl) + "</p>" +
+    "<p class=\"muted\">Пока ждёте старт, представьтесь: как к Вам обращаться, чем Вы заняты и был ли у Вас опыт поиска. Если опыта нет, расскажите об ожиданиях.</p>" +
     chips(state.players) +
     '<button class="primary" id="start" type="button"' + (count ? "" : " disabled") + ">Начать</button>"
   );
@@ -394,7 +394,7 @@ function renderBoard(state) {
 
 function renderChart(chart, answered, mode) {
   if (!chart || !chart.length || !answered) {
-    return '<p class="muted">Диаграмма появится с первым ответом.</p>';
+    return '<p class="muted">Дождитесь первого ответа: диаграмма появится сразу.</p>';
   }
   const ranked = mode === "rank";
   const max = Math.max(...chart.map((item) => ranked ? (item.score || 0) : item.count), 0) || 1;
@@ -410,9 +410,9 @@ function renderChart(chart, answered, mode) {
       (ranked ? "" : '<div class="bar-n">' + detail + "</div>") + "</div>";
   }).join("");
   const note = mode === "multi"
-    ? '<p class="muted">Доля ответивших, кто отметил пункт. Сумма может быть больше 100%.</p>'
+    ? '<p class="muted">Читайте полосу как долю ответивших, кто отметил пункт. Сумма может быть больше 100%.</p>'
     : ranked
-      ? '<p class="muted">Полоса учитывает весь порядок: первое место весит больше второго. Подпись: сколько поставили пункт первым, сколько вообще отметили и какой у них средний номер.</p>'
+      ? '<p class="muted">Читайте полосу по всему порядку: первое место весит больше второго. В подписи — сколько поставили пункт первым, сколько вообще отметили и какой у них средний номер.</p>'
       : "";
   return note + '<div class="chart">' + rows + "</div>";
 }
@@ -435,7 +435,7 @@ function renderMatch(state) {
   if (n === 1) line = (ranked ? "Тот же порядок у 1 человека: " : "Так же ответил 1 человек: ") + names[0] + ".";
   if (n > 1) line = (ranked ? "Тот же порядок у " : "Так же ответили ") + peoplePhrase(n) + ": " + joinNames(names) + ".";
   el(
-    "<p class=\"muted\">" + (ranked ? "Тот же порядок" : "Так же, как вы") + "</p>" +
+    "<p class=\"muted\">" + (ranked ? "Тот же порядок" : "Так же, как Вы") + "</p>" +
     '<p class="match-n">' + n + "</p>" +
     "<p>" + escapeHtml(line) + "</p>" +
     (choice ? '<p class="muted">Ваш выбор: ' + escapeHtml(choice) + "</p>" : "") +
@@ -464,7 +464,7 @@ function renderDone(state) {
   ).join("");
   el(
     "<h1>Итог</h1><p>" + escapeHtml(hypothesis(rows)) + "</p>" +
-    "<p class=\"muted\">Таблица для разбора лежит в файле ответы/answers.csv на компьютере ведущего.</p>" +
+    "<p class=\"muted\">Скачайте таблицу ответов, пока эта страница открыта.</p>" +
     charts
   );
 }
